@@ -1,0 +1,133 @@
+const { test, expect } = require('@playwright/test');
+
+test.beforeEach(async ({ page }) => {
+  // Never hit the real form endpoint from tests.
+  await page.route('https://formspree.io/**', route =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: 'ok' })
+  );
+});
+
+test.describe('page load', () => {
+  test('loads with title and no console errors', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto('/');
+    await expect(page).toHaveTitle(/MA Facility Management Services/);
+    expect(errors).toEqual([]);
+  });
+
+  test('all main sections exist', async ({ page }) => {
+    await page.goto('/');
+    for (const id of ['home', 'services', 'about', 'training', 'industries', 'contact']) {
+      await expect(page.locator('#' + id)).toBeAttached();
+    }
+  });
+
+  test('local assets and SEO files are served', async ({ request }) => {
+    for (const path of ['/styles.css', '/lang.js', '/logo.jpg', '/robots.txt', '/sitemap.xml']) {
+      const res = await request.get(path);
+      expect(res.status(), path).toBe(200);
+    }
+  });
+
+  test('no broken images', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForLoadState('load');
+    const broken = await page.$$eval('img', imgs =>
+      imgs.filter(i => !i.complete || i.naturalWidth === 0).map(i => i.src)
+    );
+    expect(broken).toEqual([]);
+  });
+});
+
+test.describe('SEO', () => {
+  test('JSON-LD is valid JSON', async ({ page }) => {
+    await page.goto('/');
+    const raw = await page.locator('script[type="application/ld+json"]').first().textContent();
+    expect(() => JSON.parse(raw)).not.toThrow();
+  });
+});
+
+test.describe('contact links', () => {
+  test('tel, WhatsApp and email links are well-formed', async ({ page }) => {
+    await page.goto('/');
+    const hrefs = await page.$$eval('a[href]', as => as.map(a => a.getAttribute('href')));
+    const tel = hrefs.filter(h => h.startsWith('tel:'));
+    const wa = hrefs.filter(h => h.startsWith('https://wa.me/'));
+    const mail = hrefs.filter(h => h.startsWith('mailto:'));
+    expect(tel.length).toBeGreaterThan(0);
+    expect(wa.length).toBeGreaterThan(0);
+    expect(mail.length).toBeGreaterThan(0);
+    tel.forEach(h => expect(h).toMatch(/^tel:\+91\d{10}$/));
+    wa.forEach(h => expect(h).toMatch(/^https:\/\/wa\.me\/91\d{10}/));
+  });
+});
+
+test.describe('language switch', () => {
+  test('toggles English <-> Tamil and persists on reload', async ({ page }) => {
+    await page.goto('/');
+    const btn = page.locator('.lang-btn').first();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+    await btn.click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ta');
+    await expect(btn).toHaveText('English');
+    await expect(page).toHaveTitle(/[\u0B80-\u0BFF]/);
+
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ta');
+
+    await page.locator('.lang-btn').first().click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page).toHaveTitle(/MA Facility Management Services/);
+  });
+});
+
+test.describe('enquiry form', () => {
+  test('required fields block an empty submit', async ({ page }) => {
+    let submitted = false;
+    page.on('request', r => { if (r.url().includes('formspree.io')) submitted = true; });
+    await page.goto('/');
+    await page.locator('#enquiry button[type="submit"]').click();
+    await page.waitForTimeout(300);
+    expect(submitted).toBe(false);
+  });
+
+  test('has expected fields and service options', async ({ page }) => {
+    await page.goto('/');
+    for (const name of ['name', 'email', 'phone', 'service', 'message']) {
+      await expect(page.locator(`#enquiry [name="${name}"]`)).toBeAttached();
+    }
+    expect(await page.locator('#enquiry select[name="service"] option').count()).toBeGreaterThanOrEqual(9);
+  });
+
+  test('valid enquiry submits to Formspree', async ({ page }) => {
+    await page.goto('/');
+    await page.fill('#enquiry [name="name"]', 'Test User');
+    await page.fill('#enquiry [name="phone"]', '9000000000');
+    const [req] = await Promise.all([
+      page.waitForRequest(r => r.url().includes('formspree.io')),
+      page.locator('#enquiry button[type="submit"]').click(),
+    ]);
+    expect(req.method()).toBe('POST');
+  });
+});
+
+test.describe('mobile navigation', () => {
+  test('menu button toggles the menu', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'mobile only');
+    await page.goto('/');
+    const menu = page.locator('#menu');
+    await page.locator('.menu-btn').click();
+    await expect(menu).toHaveClass(/open/);
+    await page.locator('.menu-btn').click();
+    await expect(menu).not.toHaveClass(/open/);
+  });
+
+  test('no horizontal scroll', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'mobile only');
+    await page.goto('/');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+});
