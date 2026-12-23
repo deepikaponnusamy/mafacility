@@ -50,3 +50,24 @@ npm test
 ## Deployment
 
 Pushing to `main` redeploys the site through GitHub Pages. Changes are made on a branch and merged through a pull request.
+
+## Client reviews (Google Form + Google Sheet)
+
+Reviews come from a Google Form. They appear on the site only after the owner approves them.
+
+**One-time setup**
+1. Create a Google Form with these questions: **Name**, **Company or area**, **Review**, **Rating (1-5)**. Do not ask for phone numbers or emails, because the sheet is published.
+2. In the form's *Responses* tab, click **Link to Sheets**.
+3. In that sheet, add a column called **Approved** (last column).
+4. In the sheet: **File > Share > Publish to web**, choose the responses sheet and the **CSV** format, then copy the link.
+5. Open `reviews.js` and paste the links between the quotes at the top:
+   - `SHEET_URL` = the published CSV link from step 4
+   - `FORM_URL` = the Google Form link (adds a "Share your review" button)
+6. Publish the site again (Netlify / GitHub).
+
+**Everyday use**
+- **Show a review:** type `yes` in its **Approved** cell. It appears on the site within a few minutes (no redeploy needed).
+- **Hide or remove a review:** change **Approved** to `no` (or delete the row).
+- The latest 6 approved reviews are shown, newest first. If no review is approved, or the sheet cannot be loaded, the section stays hidden.
+
+**Clients list:** edit the names in the `<ul class="clients">` list in `index.html`.

@@ -142,3 +142,42 @@ test.describe('clients section', () => {
     await expect(page.locator('#clients .clients li')).toHaveCount(10);
   });
 });
+
+test.describe('client reviews (Google Sheet)', () => {
+  const SHEET = 'https://sheet.test/reviews.csv';
+  const csv = [
+    'Timestamp,Name,Company or area,Review,Rating,Approved',
+    '1/1/2026,Anita,Porur,"Great, reliable team.\nVery professional.",5,yes',
+    '1/2/2026,Spammer,Nowhere,Buy cheap stuff,1,no',
+    '1/3/2026,Ravi,Guindy,"<img src=x onerror=window.__pwned=1>Nice service",4,YES',
+    '1/4/2026,NoReview,Somewhere,,5,yes',
+  ].join('\n');
+
+  test('section stays hidden when no sheet is configured', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#reviews')).toBeHidden();
+  });
+
+  test('shows only approved reviews, newest first, safely', async ({ page }) => {
+    await page.addInitScript(u => { window.__REVIEWS_SHEET_URL = u; window.__REVIEWS_FORM_URL = 'https://forms.test/x'; }, SHEET);
+    await page.route(SHEET, r => r.fulfill({ status: 200, contentType: 'text/csv', body: csv }));
+    await page.goto('/');
+    const cards = page.locator('#reviews .review');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.first()).toContainText('Nice service');
+    await expect(cards.nth(1)).toContainText('Great, reliable team.');
+    await expect(cards.nth(1)).toContainText('Anita');
+    await expect(page.locator('#reviews')).not.toContainText('Buy cheap stuff');
+    expect(await page.evaluate(() => window.__pwned)).toBeUndefined();
+    expect(await page.locator('#reviews img').count()).toBe(0);
+    await expect(page.locator('#review-btn')).toHaveAttribute('href', 'https://forms.test/x');
+  });
+
+  test('stays hidden if the sheet cannot be loaded', async ({ page }) => {
+    await page.addInitScript(u => { window.__REVIEWS_SHEET_URL = u; }, SHEET);
+    await page.route(SHEET, r => r.fulfill({ status: 500, body: 'oops' }));
+    await page.goto('/');
+    await page.waitForTimeout(500);
+    await expect(page.locator('#reviews')).toBeHidden();
+  });
+});

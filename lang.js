@@ -77,6 +77,7 @@ const TA={
 "All rights reserved.":"அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.",
 "MA Facility Management Services. All rights reserved.":"MA Facility Management Services. அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.",
 "Clients":"வாடிக்கையாளர்கள்","Trusted by":"நம்பிக்கை வைத்தவர்கள்","Our Happy Clients":"எங்கள் மகிழ்ச்சியான வாடிக்கையாளர்கள்","Organisations that trust us with their security and facility support.":"எங்கள் பாதுகாப்பு மற்றும் வசதி ஆதரவு சேவைகளை நம்பும் நிறுவனங்கள்.",
+"Testimonials":"சான்றுகள்","What Our Clients Say":"எங்கள் வாடிக்கையாளர்கள் கூறுவது","Reviews shared by our clients.":"எங்கள் வாடிக்கையாளர்கள் பகிர்ந்த மதிப்புரைகள்.","Share your review":"உங்கள் மதிப்புரையைப் பகிருங்கள்",
 };
 const TITLE={en:document.title,ta:"MA Facility Management Services | பாதுகாப்பு, துப்புரவு & ஆதரவுச் சேவைகள் – சென்னை"};
 let lang=localStorage.getItem('lang')||'en';
