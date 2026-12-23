@@ -131,3 +131,14 @@ test.describe('mobile navigation', () => {
     expect(overflow).toBeLessThanOrEqual(1);
   });
 });
+
+test.describe('clients section', () => {
+  test('lists the 10 clients and translates the heading', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#clients h2')).toHaveText('Our Happy Clients');
+    await expect(page.locator('#clients .clients li')).toHaveCount(10);
+    await page.locator('.lang-btn').first().click();
+    await expect(page.locator('#clients h2')).not.toHaveText('Our Happy Clients');
+    await expect(page.locator('#clients .clients li')).toHaveCount(10);
+  });
+});
