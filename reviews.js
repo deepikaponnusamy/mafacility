@@ -6,9 +6,9 @@
   'use strict';
 
   /* ===== SETTINGS: paste your links between the quotes ===== */
-  var SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR5jD7FIGB35nCt2F_1SfhDIkIL-eAaDaP1qekmf7t3t2N1L9mPKBd1pCxG3FWb2bkf7Kd8AutT0oiw/pub?output=csv';  // Google Sheet > File > Share > Publish to web > CSV link
+  var SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR5jD7FIGB35nCt2F_1SfhDIkIL-eAaDaP1qekmf7t3t2N1L9mPKBd1pCxG3FWb2bkf7Kd8AutT0oiw/pub?gid=531669422&single=true&output=csv';  // Google Sheet > File > Share > Publish to web > CSV link
   var FORM_URL  = 'https://docs.google.com/forms/d/e/1FAIpQLSev6SmkS6tb41s62lzvxcCKzpqM0BiAtvQm5pTrGEQiF2ggTA/viewform';  // Google Form link (adds a "Share your review" button)
-  var CLIENTS_SHEET_URL = '';  // Happy Clients: published CSV link (leave empty to keep the names written in index.html)
+  var CLIENTS_SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR5jD7FIGB35nCt2F_1SfhDIkIL-eAaDaP1qekmf7t3t2N1L9mPKBd1pCxG3FWb2bkf7Kd8AutT0oiw/pub?gid=1669468136&single=true&output=csv';  // Happy Clients: published CSV link (leave empty to keep the names written in index.html)
   /* ========================================================= */
 
   var MAX_REVIEWS = 6;

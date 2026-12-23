@@ -1,6 +1,8 @@
 const { test, expect } = require('@playwright/test');
 
 test.beforeEach(async ({ page }) => {
+  // Tests never depend on the live Google Sheets (the real sheet links are baked into reviews.js).
+  await page.route('https://docs.google.com/**', route => route.abort());
   // Never hit the real form endpoint from tests.
   await page.route('https://formspree.io/**', route =>
     route.fulfill({ status: 200, contentType: 'text/html', body: 'ok' })
@@ -214,5 +216,24 @@ test.describe('happy clients list (Google Sheet)', () => {
     await page.goto('/');
     await page.waitForTimeout(500);
     await expect(page.locator('#clients .clients li')).toHaveCount(10);
+  });
+});
+
+test.describe('Approved column is case-insensitive', () => {
+  test('yes/Yes/YES show, no/No/NO and blanks stay hidden (clients and reviews)', async ({ page }) => {
+    const C = 'https://sheet.test/c.csv', R = 'https://sheet.test/r.csv';
+    const clients = ['Timestamp,Client Name,Approved',
+      ',Alpha,yes', ',Bravo,Yes', ',Charlie,YES', ',Delta, yes ',
+      ',Echo,no', ',Foxtrot,No', ',Golf,NO', ',Hotel,', ',India,maybe'].join('\n');
+    const reviews = ['Timestamp,Name,Company or area,Review,Rating,Approved',
+      ',A,X,Review A,5,yes', ',B,X,Review B,5,Yes', ',C,X,Review C,5,YES',
+      ',D,X,Review D,5,no', ',E,X,Review E,5,No', ',F,X,Review F,5,NO', ',G,X,Review G,5,'].join('\n');
+    await page.addInitScript(([c, r]) => { window.__CLIENTS_SHEET_URL = c; window.__REVIEWS_SHEET_URL = r; }, [C, R]);
+    await page.route(C, x => x.fulfill({ status: 200, contentType: 'text/csv', body: clients }));
+    await page.route(R, x => x.fulfill({ status: 200, contentType: 'text/csv', body: reviews }));
+    await page.goto('/');
+    await expect(page.locator('#clients .clients li')).toHaveText(['Alpha', 'Bravo', 'Charlie', 'Delta']);
+    await expect(page.locator('#reviews .review')).toHaveCount(3);
+    await expect(page.locator('#reviews')).not.toContainText('Review D');
   });
 });
