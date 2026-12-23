@@ -143,3 +143,16 @@ body.ta h1,body.ta h2{line-height:1.35}
 .pill-wa{background:#25d366;color:#fff}
 .pill-wa:hover{background:#1eb958;transform:translateY(-2px)}
 @media(max-width:560px){.num-row{flex-wrap:wrap}.num{flex-basis:100%}.pill{flex:1;justify-content:center}}
+
+/* clients */
+.clients{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
+.clients li{background:#fff;border:1px solid #bfe7f7;border-top:4px solid var(--cyan);border-radius:12px;padding:18px 26px;font-weight:600;color:var(--navy);box-shadow:var(--shadow);min-width:200px;text-align:center}
+@media(max-width:560px){.clients li{flex:1 1 100%}}
+
+/* reviews */
+.reviews{display:flex;flex-wrap:wrap;justify-content:center;gap:22px}
+.review{flex:1 1 300px;max-width:360px;background:var(--ice);border:1px solid #bfe7f7;border-radius:var(--radius);padding:26px;margin:0}
+.review .stars{color:#f5a623;font-size:1.2rem;letter-spacing:2px;margin-bottom:10px}
+.review blockquote{color:var(--ink);font-size:.98rem;margin-bottom:14px}
+.review figcaption{color:var(--muted);font-size:.9rem}
+.review figcaption b{color:var(--navy)}
