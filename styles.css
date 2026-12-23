@@ -156,3 +156,25 @@ body.ta h1,body.ta h2{line-height:1.35}
 .review blockquote{color:var(--ink);font-size:.98rem;margin-bottom:14px}
 .review figcaption{color:var(--muted);font-size:.9rem}
 .review figcaption b{color:var(--navy)}
+
+/* reviews slider (7+ reviews) */
+.reviews.is-slider{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px 2px 18px;outline-offset:4px}
+.reviews.is-slider::-webkit-scrollbar{display:none}
+.is-slider .review{flex:0 0 calc((100% - 44px)/3);max-width:none;scroll-snap-align:start}
+.slider-nav{display:flex;justify-content:center;gap:12px;margin-top:4px}
+.slider-btn{width:46px;height:46px;border-radius:50%;border:2px solid var(--cyan);background:#fff;color:var(--navy);font-size:1.3rem;line-height:1;cursor:pointer;transition:.2s}
+.slider-btn:hover,.slider-btn:focus-visible{background:var(--cyan);color:var(--navy-d)}
+@media(max-width:900px){.is-slider .review{flex-basis:calc((100% - 22px)/2)}}
+@media(max-width:560px){.is-slider .review{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){.reviews.is-slider{scroll-behavior:auto}}
+
+/* client logos + clients slider */
+.clients li{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.clients li.has-logo{min-height:132px}
+.client-logo{max-height:56px;max-width:150px;width:auto;height:auto;object-fit:contain}
+.clients.is-slider{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:6px 2px 22px;outline-offset:4px}
+.clients.is-slider::-webkit-scrollbar{display:none}
+.clients.is-slider li{flex:0 0 calc((100% - 64px)/5);min-width:0;scroll-snap-align:start}
+@media(max-width:900px){.clients.is-slider li{flex-basis:calc((100% - 32px)/3)}}
+@media(max-width:560px){.clients.is-slider li{flex-basis:calc((100% - 16px)/2)}}
+@media(max-width:560px){.clients li{flex:1 1 100%}.clients.is-slider li{flex:0 0 calc((100% - 16px)/2)}}

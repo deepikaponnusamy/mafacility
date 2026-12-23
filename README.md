@@ -81,3 +81,11 @@ The Happy Clients names can also be managed from a Google Form. Both forms save 
 5. Paste it into `CLIENTS_SHEET_URL` at the top of `reviews.js`, then publish the site again.
 
 Everyday use: add a name and type `yes` to show it, or set it to `no` / delete the row to remove it. Once the sheet has at least one approved name it replaces the names written in `index.html`. If the sheet is empty or cannot be loaded, the names in `index.html` are shown instead.
+
+**Sliders:** more than 5 clients, or more than 6 reviews, turn into a slider (arrows, gentle autoplay that pauses on hover). Fewer stay as a simple grid.
+
+**Client logos (optional):** add a column called **Logo** to the clients tab and put the logo in that cell:
+- a direct image link starting with `https://` (it must open as just the image), or
+- a file you added to the project, for example `assets/clients/tata.png` (add the file, then publish the site again).
+
+Only use logos you have permission to show. If a cell is empty, or the image cannot be loaded, the card simply shows the company name.

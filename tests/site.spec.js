@@ -237,3 +237,89 @@ test.describe('Approved column is case-insensitive', () => {
     await expect(page.locator('#reviews')).not.toContainText('Review D');
   });
 });
+
+test.describe('reviews slider', () => {
+  const R = 'https://sheet.test/many.csv';
+  const rows = n => ['Timestamp,Name,Company or area,Review,Rating,Approved']
+    .concat(Array.from({ length: n }, (_, i) => `,Person ${i + 1},Co ${i + 1},Review number ${i + 1},5,yes`)).join('\n');
+  const open = async (page, n) => {
+    await page.addInitScript(u => { window.__REVIEWS_SHEET_URL = u; }, R);
+    await page.route(R, x => x.fulfill({ status: 200, contentType: 'text/csv', body: rows(n) }));
+    await page.goto('/');
+    await expect(page.locator('#reviews')).toBeVisible();
+  };
+
+  test('6 reviews stay a plain grid (no slider)', async ({ page }) => {
+    await open(page, 6);
+    await expect(page.locator('#reviews .review')).toHaveCount(6);
+    await expect(page.locator('#reviews .is-slider')).toHaveCount(0);
+    await expect(page.locator('#reviews .slider-btn')).toHaveCount(0);
+  });
+
+  test('7+ reviews become a slider with working arrows', async ({ page }) => {
+    await open(page, 9);
+    await expect(page.locator('#reviews .review')).toHaveCount(9);
+    await expect(page.locator('#reviews-list')).toHaveClass(/is-slider/);
+    await expect(page.locator('#reviews .slider-btn')).toHaveCount(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+    await page.locator('#reviews .slider-btn[aria-label="Next"]').click();
+    await page.locator('#reviews .slider-btn[aria-label="Previous"]').click();   // immediately: must not jump to the end
+    await expect.poll(() => page.locator('#reviews-list').evaluate(el => el.scrollLeft), { timeout: 10000 }).toBeLessThan(5);
+    await page.locator('#reviews .slider-btn[aria-label="Next"]').click();
+    await expect.poll(() => page.locator('#reviews-list').evaluate(el => el.scrollLeft), { timeout: 10000 }).toBeGreaterThan(0);
+  });
+
+  test('slider shows at most the newest 30 reviews', async ({ page }) => {
+    await open(page, 40);
+    await expect(page.locator('#reviews .review')).toHaveCount(30);
+    await expect(page.locator('#reviews .review').first()).toContainText('Review number 40');
+  });
+});
+
+test.describe('clients slider and logos', () => {
+  const C = 'https://sheet.test/clients-logos.csv';
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  const use = async (page, csv) => {
+    await page.addInitScript(u => { window.__CLIENTS_SHEET_URL = u; }, C);
+    await page.route(C, x => x.fulfill({ status: 200, contentType: 'text/csv', body: csv }));
+    await page.route('https://logos.test/**', x => x.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
+    await page.route('https://broken.test/**', x => x.abort());
+  };
+
+  test('more than 5 clients become a slider with working arrows', async ({ page }) => {
+    await page.goto('/');                                   // the 10 names written in index.html
+    await expect(page.locator('#clients .clients')).toHaveClass(/is-slider/);
+    await expect(page.locator('#clients .slider-btn')).toHaveCount(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+    await page.locator('#clients .slider-btn[aria-label="Next"]').click();
+    await expect.poll(() => page.locator('#clients .clients').evaluate(el => el.scrollLeft), { timeout: 10000 }).toBeGreaterThan(0);
+  });
+
+  test('5 or fewer clients stay a plain grid', async ({ page }) => {
+    await use(page, 'Timestamp,Client Name,Approved\n,A,yes\n,B,yes\n,C,yes');
+    await page.goto('/');
+    await expect(page.locator('#clients .clients li')).toHaveCount(3);
+    await expect(page.locator('#clients .is-slider')).toHaveCount(0);
+    await expect(page.locator('#clients .slider-btn')).toHaveCount(0);
+  });
+
+  test('logos: https and assets/ paths work, unsafe or broken ones fall back to the name', async ({ page }) => {
+    await use(page, [
+      'Timestamp,Client Name,Logo,Approved',
+      ',Has Https,https://logos.test/a.png,yes',
+      ',Has Local,assets/logo.jpg,yes',
+      ',Unsafe,javascript:alert(1),yes',
+      ',Broken,https://broken.test/x.png,yes',
+      ',No Logo,,yes',
+    ].join('\n'));
+    await page.goto('/');
+    const items = page.locator('#clients .clients li');
+    await expect(items).toHaveCount(5);
+    await expect(items.nth(0).locator('img')).toHaveAttribute('src', 'https://logos.test/a.png');
+    await expect(items.nth(1).locator('img')).toHaveAttribute('src', 'assets/logo.jpg');
+    await expect(items.nth(2).locator('img')).toHaveCount(0);   // javascript: rejected
+    await expect(items.nth(3).locator('img')).toHaveCount(0);   // failed to load -> removed
+    await expect(items.nth(3)).toContainText('Broken');         // name still shown
+    await expect(items.nth(4)).toContainText('No Logo');
+  });
+});
