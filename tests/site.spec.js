@@ -181,3 +181,38 @@ test.describe('client reviews (Google Sheet)', () => {
     await expect(page.locator('#reviews')).toBeHidden();
   });
 });
+
+test.describe('happy clients list (Google Sheet)', () => {
+  const SHEET = 'https://sheet.test/clients.csv';
+  const csv = [
+    'Timestamp,Client name,Approved',
+    '1,Acme Towers,yes',
+    '2,Hidden Co,no',
+    '3,"<b onmouseover=window.__x=1>Bold Ltd</b>",Yes',
+    '4,Acme Towers,yes',
+  ].join('\n');
+
+  test('keeps the names from index.html when no sheet is set', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#clients .clients li')).toHaveCount(10);
+  });
+
+  test('replaces them with approved sheet names, safely', async ({ page }) => {
+    await page.addInitScript(u => { window.__CLIENTS_SHEET_URL = u; }, SHEET);
+    await page.route(SHEET, r => r.fulfill({ status: 200, contentType: 'text/csv', body: csv }));
+    await page.goto('/');
+    const items = page.locator('#clients .clients li');
+    await expect(items).toHaveCount(2);
+    await expect(items.first()).toHaveText('Acme Towers');
+    await expect(page.locator('#clients')).not.toContainText('Hidden Co');
+    expect(await page.locator('#clients .clients b').count()).toBe(0);
+  });
+
+  test('keeps the names from index.html if the sheet fails', async ({ page }) => {
+    await page.addInitScript(u => { window.__CLIENTS_SHEET_URL = u; }, SHEET);
+    await page.route(SHEET, r => r.fulfill({ status: 500, body: 'oops' }));
+    await page.goto('/');
+    await page.waitForTimeout(500);
+    await expect(page.locator('#clients .clients li')).toHaveCount(10);
+  });
+});

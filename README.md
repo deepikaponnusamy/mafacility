@@ -70,4 +70,14 @@ Reviews come from a Google Form. They appear on the site only after the owner ap
 - **Hide or remove a review:** change **Approved** to `no` (or delete the row).
 - The latest 6 approved reviews are shown, newest first. If no review is approved, or the sheet cannot be loaded, the section stays hidden.
 
-**Clients list:** edit the names in the `<ul class="clients">` list in `index.html`.
+## Happy Clients list (second Google Form, same Google Sheet)
+
+The Happy Clients names can also be managed from a Google Form. Both forms save into **one** Google Sheet (one tab per form).
+
+1. Create a second Google Form with one question: **Client name** (short answer).
+2. In its *Responses* tab click **Link to Sheets > Select existing spreadsheet** and choose the same sheet used for reviews. It is added as a new tab.
+3. In that new tab add a column called **Approved** and type `yes` next to every client that should be shown (enter the existing client names as rows too).
+4. **File > Share > Publish to web**, choose the **clients tab**, format **CSV**, copy the link.
+5. Paste it into `CLIENTS_SHEET_URL` at the top of `reviews.js`, then publish the site again.
+
+Everyday use: add a name and type `yes` to show it, or set it to `no` / delete the row to remove it. Once the sheet has at least one approved name it replaces the names written in `index.html`. If the sheet is empty or cannot be loaded, the names in `index.html` are shown instead.

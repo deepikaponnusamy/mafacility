@@ -1,13 +1,14 @@
-/* Client reviews from a Google Sheet (filled by a Google Form).
-   HOW IT WORKS: reviews are read from a published Google Sheet. Only rows whose
-   "Approved" column says yes are shown. Remove a review = change Approved to
-   anything else (or delete the row). Setup steps are in README.md. */
+/* Client reviews AND the Happy Clients list, both read from published Google Sheets
+   (each filled by its own Google Form). Only rows whose "Approved" column says yes
+   are shown. Remove one = change Approved to anything else (or delete the row).
+   Setup steps are in README.md. */
 (function () {
   'use strict';
 
   /* ===== SETTINGS: paste your links between the quotes ===== */
   var SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR5jD7FIGB35nCt2F_1SfhDIkIL-eAaDaP1qekmf7t3t2N1L9mPKBd1pCxG3FWb2bkf7Kd8AutT0oiw/pub?output=csv';  // Google Sheet > File > Share > Publish to web > CSV link
   var FORM_URL  = 'https://docs.google.com/forms/d/e/1FAIpQLSev6SmkS6tb41s62lzvxcCKzpqM0BiAtvQm5pTrGEQiF2ggTA/viewform';  // Google Form link (adds a "Share your review" button)
+  var CLIENTS_SHEET_URL = '';  // Happy Clients: published CSV link (leave empty to keep the names written in index.html)
   /* ========================================================= */
 
   var MAX_REVIEWS = 6;
@@ -15,11 +16,11 @@
   // Test hooks (used by the automated tests only).
   SHEET_URL = window.__REVIEWS_SHEET_URL || SHEET_URL;
   FORM_URL = window.__REVIEWS_FORM_URL || FORM_URL;
+  CLIENTS_SHEET_URL = window.__CLIENTS_SHEET_URL || CLIENTS_SHEET_URL;
 
   var section = document.getElementById('reviews');
   var list = document.getElementById('reviews-list');
   var btn = document.getElementById('review-btn');
-  if (!section || !list || !SHEET_URL) return;
 
   function parseCSV(text) {
     var rows = [], row = [], cell = '', q = false, i, c;
@@ -72,10 +73,14 @@
     return fig;
   }
 
-  fetch(SHEET_URL, { cache: 'no-store' })
-    .then(function (res) { if (!res.ok) throw new Error(res.status); return res.text(); })
-    .then(function (text) {
-      var rows = parseCSV(text);
+  function load(url) {
+    return fetch(url, { cache: 'no-store' })
+      .then(function (res) { if (!res.ok) throw new Error(res.status); return res.text(); })
+      .then(parseCSV);
+  }
+
+  if (section && list && SHEET_URL) load(SHEET_URL)
+    .then(function (rows) {
       if (rows.length < 2) return;
       var h = rows[0].map(function (x) { return clean(x).toLowerCase(); });
       var ia = col(h, [/approved/]);
@@ -104,4 +109,29 @@
       section.hidden = false;
     })
     .catch(function () { /* sheet unavailable: keep the section hidden */ });
+  /* Happy Clients list: replaces the names written in index.html once the sheet has
+     at least one approved name. If the sheet is empty or unavailable, the names
+     in index.html stay. */
+  var clientsUl = document.querySelector('#clients .clients');
+  if (clientsUl && CLIENTS_SHEET_URL) load(CLIENTS_SHEET_URL)
+    .then(function (rows) {
+      if (rows.length < 2) return;
+      var h = rows[0].map(function (x) { return clean(x).toLowerCase(); });
+      var ia = col(h, [/approved/]);
+      var ic = col(h, [/client|company|organi[sz]ation|name/]);
+      if (ia < 0 || ic < 0) return;
+      var names = [];
+      rows.slice(1).forEach(function (r) {
+        var n = clean(r[ic]).slice(0, 60);
+        if (n && clean(r[ia]).toLowerCase() === 'yes' && names.indexOf(n) < 0) names.push(n);
+      });
+      if (!names.length) return;
+      clientsUl.textContent = '';
+      names.slice(0, 40).forEach(function (n) {
+        var li = document.createElement('li');
+        li.textContent = n;               // plain text only
+        clientsUl.appendChild(li);
+      });
+    })
+    .catch(function () { /* keep the names written in index.html */ });
 })();
